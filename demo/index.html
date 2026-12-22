@@ -1,0 +1,212 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Booking bot demo</title>
+<meta name="claude:search" content="An interactive appointment booking chatbot demo for any small business, in Hebrew, Arabic, English and Russian. Pick a business type, chat as a customer, book a time and see it in the owner's list. Includes editable services and hours, and ready-to-copy greeting, away, price and reminder messages. Blue page with a phone-style chat.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;700&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0c1030);--ink:light-dark(#11163a,#f1f2ff);--soft:light-dark(#eceeff,#1b2152);--line:light-dark(#c9cdf0,#3a4180);--blue:light-dark(#2138d8,#1b2ba6);--sun:#ffd23f}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Rubik,Arial,sans-serif;overflow-x:clip}
+.band{padding:clamp(24px,4vw,56px) max(5vw,16px)}.in{max-width:1160px;margin:auto}
+h1{font-size:clamp(32px,5vw,50px);line-height:1.08;margin:0 0 12px}h2{font-size:27px;line-height:1.15;margin:0 0 6px}h3{font-size:17px;margin:0}
+p{margin:0 0 16px;max-width:62ch}
+button,input,textarea{font:inherit;color:inherit}
+button{min-height:44px;border:0;border-radius:12px;padding:8px 16px;cursor:pointer}
+input,textarea{width:100%;min-height:44px;padding:9px 12px;border:1px solid var(--line);border-radius:10px;background:var(--bg)}
+:focus-visible{outline:3px solid var(--sun);outline-offset:2px}
+.row{display:flex;flex-wrap:wrap;gap:8px}
+.small{font-size:14px}
+</style></head><body>
+<style>
+#top{background:var(--blue);color:#fff}
+#top .in{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,420px);gap:32px 56px;align-items:center}
+#top .row{margin-bottom:20px}
+#top .row button{background:#ffffff24;color:#fff}#top .row button[aria-pressed=true]{background:var(--sun);color:#11163a;font-weight:500}
+#chat{background:var(--bg);color:var(--ink);border-radius:28px;overflow:hidden;height:600px;display:flex;flex-direction:column;box-shadow:0 18px 0 #0003}
+#chat header{display:flex;align-items:center;gap:12px;padding:14px 16px;border-bottom:1px solid var(--line)}
+#chat header div{flex:1}#chat header b{display:block;line-height:1.2}
+#chat header button{background:var(--soft)}
+#log{flex:1;overflow-y:auto;padding:16px;display:flex;flex-direction:column;gap:8px}
+#log p{margin:0;padding:10px 14px;border-radius:16px;max-width:86%;white-space:pre-line;overflow-wrap:anywhere;background:var(--soft);align-self:flex-start}
+#log .me{background:var(--blue);color:#fff;align-self:flex-end}
+#log .note{background:none;padding:4px 0;font-size:14px;align-self:center;text-align:center}
+#opts{padding:0 16px 12px;display:flex;flex-wrap:wrap;gap:8px;max-height:200px;overflow-y:auto}
+#opts button{background:var(--bg);border:1.5px solid light-dark(#2138d8,#98a4ff);color:light-dark(#2138d8,#c3caff)}
+#chat form{display:flex;gap:8px;padding:12px 16px;border-top:1px solid var(--line)}
+#chat form button{background:var(--sun);color:#11163a;font-weight:500}
+@media(max-width:760px){#top .in{grid-template-columns:minmax(0,1fr)}#chat{height:560px}}
+</style>
+<section id="top" class="band"><div class="in">
+<div>
+<h1 data-t="title">Customers book by themselves, day or night</h1>
+<p data-t="intro">Write to the bot like a customer would. It answers in Hebrew, Arabic, English or Russian.</p>
+<div class="row" id="langs"></div>
+<div class="row" id="types" style="margin:0"></div>
+</div>
+<div id="chat">
+<header><div><b id="bname"></b><span class="small" data-t="auto">Automatic reply</span></div><button id="restart" data-t="restart">Restart</button></header>
+<div id="log" aria-live="polite"></div><div id="opts"></div>
+<form id="f"><input id="msg" autocomplete="off" dir="auto"><button data-t="send">Send</button></form>
+</div>
+</div></section>
+<style>
+#own .in{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:40px 56px}
+#list{list-style:none;margin:0;padding:0}
+#list li{display:flex;align-items:center;gap:14px;padding:12px 0;border-bottom:1px solid var(--line)}
+#list time{font-weight:700;font-size:20px;min-width:62px}#list div{flex:1}#list span{display:block}
+#list button{background:var(--soft)}
+#set label{display:block;margin-bottom:14px;font-weight:500}#set label>*{margin-top:4px;font-weight:400}
+#hrs{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+#days button{background:var(--soft);padding:8px 12px}#days button[aria-pressed=true]{background:var(--blue);color:#fff}
+#reset{background:var(--soft);margin-top:18px}
+@media(max-width:760px){#own .in{grid-template-columns:minmax(0,1fr)}}
+</style>
+<section id="own" class="band"><div class="in">
+<div><h2 data-t="ownT">What the owner sees</h2><p data-t="ownP">Every booking lands here, and that time is no longer offered.</p><ul id="list"></ul></div>
+<div id="set"><h2 data-t="setT">Make it this business</h2><p data-t="setP">Sample details. Change them and the bot uses them right away.</p>
+<label><span data-t="lName">Business name</span><input id="iname" dir="auto"></label>
+<label><span data-t="lAddr">Address</span><input id="iaddr" dir="auto"></label>
+<label><span data-t="lSvc">Services, one per line: name, price, minutes</span><textarea id="isvc" rows="4" dir="auto"></textarea></label>
+<div id="hrs"><label><span data-t="lFrom">Opens</span><input id="ifrom" type="time"></label><label><span data-t="lTo">Closes</span><input id="ito" type="time"></label></div>
+<b style="font-weight:500" data-t="lDays">Open days</b><div class="row" id="days" style="margin-top:6px"></div>
+<button id="reset" data-t="reset">Back to sample details</button></div>
+</div></section>
+<style>
+#kit{background:var(--soft)}#msgs{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:28px 40px;margin-top:20px}
+#kit article>div{display:flex;justify-content:space-between;align-items:center;gap:12px}
+#kit article p{white-space:pre-line;margin:8px 0 0;overflow-wrap:anywhere}
+#kit button{background:var(--blue);color:#fff}
+#kit details{margin-top:32px;border-top:1px solid var(--line);padding-top:12px}#kit summary{min-height:44px;cursor:pointer;font-weight:500}
+</style>
+<section id="kit" class="band"><div class="in"><h2 data-t="kitT">Messages ready to paste</h2><p data-t="kitP">Built from the details above. Use them as the greeting, away message and quick replies.</p>
+<div id="msgs"></div><details><summary data-t="pitchT">For the seller: what to say</summary><div id="pitch"></div></details>
+<p class="small" style="margin:28px 0 0" data-t="foot">Demo only: no real messages are sent, and bookings stay in this browser.</p></div></section>
+<script>{
+const L=['en','he','ar','ru'],LN=['English','עברית','العربية','Русский'],LOC=['en-GB','he-IL','ar-u-nu-latn','ru-RU'];
+const T={
+title:['Customers book by themselves, day or night','לקוחות קובעים תור לבד, ביום ובלילה','الزبائن يحجزون بأنفسهم، ليلًا ونهارًا','Клиенты записываются сами, днём и ночью'],
+intro:['Write to the bot like a customer would. It answers in Hebrew, Arabic, English or Russian.','כתבו לבוט כמו לקוח. הוא עונה בעברית, בערבית, באנגלית וברוסית.','اكتبوا للبوت كأنكم زبون. يرد بالعبرية والعربية والإنجليزية والروسية.','Напишите боту как клиент. Он отвечает на иврите, арабском, английском и русском.'],
+auto:['Automatic reply','מענה אוטומטי','رد تلقائي','Автоответ'],restart:['Restart','התחלה מחדש','البدء من جديد','Заново'],send:['Send','שליחה','إرسال','Отправить'],
+ph:['Type a message','כתבו הודעה','اكتبوا رسالة','Напишите сообщение'],
+ownT:['What the owner sees','מה בעל העסק רואה','ما يراه صاحب العمل','Что видит владелец'],
+ownP:['Every booking lands here, and that time is no longer offered.','כל תור מופיע כאן, והשעה כבר לא מוצעת לאחרים.','كل حجز يظهر هنا، ولا يُعرض الموعد نفسه مرة أخرى.','Каждая запись появляется здесь, и это время больше не предлагается.'],
+sample:['sample','דוגמה','مثال','пример'],remove:['Cancel','ביטול','إلغاء','Отменить'],
+setT:['Make it this business','התאמה לעסק','تخصيص للمصلحة','Настройте под бизнес'],
+setP:['Sample details. Change them and the bot uses them right away.','אלה פרטים לדוגמה. שנו אותם והבוט ישתמש בהם מיד.','هذه تفاصيل للمثال. غيّروها وسيستخدمها البوت فورًا.','Это пример. Измените данные, и бот сразу их применит.'],
+lName:['Business name','שם העסק','اسم المصلحة','Название'],lAddr:['Address','כתובת','العنوان','Адрес'],
+lSvc:['Services, one per line: name, price, minutes','שירותים, אחד בכל שורה: שם, מחיר, דקות','الخدمات، واحدة في كل سطر: الاسم, السعر, الدقائق','Услуги, по одной в строке: название, цена, минуты'],
+lFrom:['Opens','פתיחה','يفتح','Открытие'],lTo:['Closes','סגירה','يغلق','Закрытие'],lDays:['Open days','ימי פעילות','أيام العمل','Рабочие дни'],
+reset:['Back to sample details','חזרה לפרטי הדוגמה','العودة إلى تفاصيل المثال','Вернуть пример'],
+kitT:['Messages ready to paste','הודעות מוכנות להדבקה','رسائل جاهزة للصق','Готовые сообщения'],
+kitP:['Built from the details above. Use them as the greeting, away message and quick replies.','נבנו מהפרטים שלמעלה. מתאימות להודעת פתיחה, הודעת היעדרות ותשובות מהירות.','مبنية على التفاصيل أعلاه. استخدموها كرسالة ترحيب ورسالة غياب وردود سريعة.','Составлены из данных выше: приветствие, сообщение об отсутствии и быстрые ответы.'],
+pitchT:['For the seller: what to say','למי שמוכר את השירות: מה לומר','لمن يبيع الخدمة: ماذا تقول','Для продавца: что говорить'],
+foot:['Demo only: no real messages are sent, and bookings stay in this browser.','הדגמה בלבד: לא נשלחות הודעות אמיתיות, והתורים נשמרים בדפדפן הזה.','عرض تجريبي فقط: لا تُرسل رسائل حقيقية، والحجوزات تبقى في هذا المتصفح.','Это демо: реальные сообщения не отправляются, записи хранятся в этом браузере.'],
+copy:['Copy','העתקה','نسخ','Копировать'],copied:['Copied','הועתק','تم النسخ','Скопировано'],nocopy:['Select the text','סמנו את הטקסט','حددوا النص','Выделите текст'],
+hi:['Hi, this is {b}. How can we help?','שלום, הגעתם אל {b}. איך אפשר לעזור?','مرحبًا، هنا {b}. كيف يمكننا المساعدة؟','Здравствуйте, это {b}. Чем можем помочь?'],
+book:['Book a time','קביעת תור','حجز موعد','Записаться'],price:['Prices','מחירים','الأسعار','Цены'],hours:['Hours and address','שעות וכתובת','الساعات والعنوان','Часы и адрес'],human:['Talk to a person','מעבר לנציג','التحدث مع موظف','Связаться с человеком'],menu:['Main menu','תפריט ראשי','القائمة الرئيسية','Главное меню'],
+qs:['What would you like to book?','מה תרצו להזמין?','ماذا تودون أن تحجزوا؟','Что вас интересует?'],qd:['Which day suits you?','איזה יום מתאים לכם?','أي يوم يناسبكم؟','Какой день вам удобен?'],qt:['These times are free on {d}:','אלה השעות הפנויות ב{d}:','هذه الأوقات المتاحة {d}:','Свободное время, {d}:'],
+qn:['What name should we book under?','על איזה שם לרשום?','بأي اسم نسجل الحجز؟','На какое имя записать?'],
+full:['No free times that day. Please pick another.','אין שעות פנויות ביום הזה. בחרו יום אחר.','لا توجد أوقات متاحة في هذا اليوم. اختاروا يومًا آخر.','На этот день мест нет. Выберите другой.'],
+none:['Online booking is not open right now. A person will get back to you.','אי אפשר לקבוע כרגע אונליין. נציג יחזור אליכם.','الحجز غير متاح حاليًا. سيتواصل معكم أحد الموظفين.','Онлайн-запись сейчас недоступна. Мы свяжемся с вами.'],
+ok:['Booked, {n}.\n{s}\n{d}, {t}\n{a}','נקבע, {n}.\n{s}\n{d}, {t}\n{a}','تم الحجز، {n}.\n{s}\n{d}، {t}\n{a}','Вы записаны, {n}.\n{s}\n{d}, {t}\n{a}'],
+rnote:['The day before, the customer gets:','יום לפני התור הלקוח מקבל:','قبل الموعد بيوم يصل إلى الزبون:','За день до визита клиент получит:'],
+rem:['Hi {n}, a reminder: {s} at {b}, {d} at {t}. To cancel, just reply here.','שלום {n}, תזכורת: {s}, {b}, {d} בשעה {t}. לביטול, השיבו כאן.','مرحبًا {n}، تذكير: {s} في {b}، {d} الساعة {t}. للإلغاء، ردوا هنا.','Здравствуйте, {n}! Напоминаем: {s}, {b}, {d} в {t}. Для отмены ответьте на это сообщение.'],
+cancel:['Cancel my booking','ביטול התור שלי','إلغاء حجزي','Отменить запись'],canc:['Your booking is cancelled. Would you like another time?','התור בוטל. תרצו לקבוע מועד אחר?','أُلغي حجزكم. هل تودون موعدًا آخر؟','Запись отменена. Подобрать другое время?'],nocanc:['We could not find a booking to cancel.','לא מצאנו תור לביטול.','لم نجد حجزًا لإلغائه.','Запись для отмены не найдена.'],
+hum:['Thanks. Someone from {b} will reply here soon.','תודה. נציג של {b} יענה כאן בקרוב.','شكرًا. سيرد عليكم أحد من {b} هنا قريبًا.','Спасибо. Сотрудник {b} скоро ответит здесь.'],
+huh:['I did not get that. Please choose one of these:','לא הבנתי. בחרו אחת מהאפשרויות:','لم أفهم. اختاروا أحد الخيارات:','Не совсем понял. Выберите вариант:'],
+open:['Open','פתוח','مفتوح','Открыто'],min:['min','דק׳','دقيقة','мин'],
+kG:['Greeting','הודעת פתיחה','رسالة الترحيب','Приветствие'],kA:['Away message','הודעת היעדרות','رسالة الغياب','Сообщение об отсутствии'],kR:['Reminder','תזכורת','تذكير','Напоминание'],kAll:['Greeting in all four languages','הודעת פתיחה בארבע שפות','ترحيب باللغات الأربع','Приветствие на четырёх языках'],
+greet:['Hi, this is {b}. Tell us which service you want and what day suits you, and we will confirm a time.','שלום, הגעתם אל {b}. כתבו לנו איזה שירות תרצו ואיזה יום מתאים, ונאשר לכם שעה.','مرحبًا، هنا {b}. اكتبوا لنا الخدمة المطلوبة واليوم المناسب، وسنؤكد لكم الموعد.','Здравствуйте, это {b}. Напишите, какая услуга нужна и какой день удобен, и мы подтвердим время.'],
+away:['Thanks for writing to {b}. We are closed right now. Leave your name, the service and a day that suits you, and we will reply when we open.','תודה שפניתם אל {b}. אנחנו סגורים כרגע. השאירו שם, שירות ויום שמתאים לכם, ונחזור אליכם כשנפתח.','شكرًا لتواصلكم مع {b}. نحن مغلقون الآن. اتركوا الاسم والخدمة واليوم المناسب، وسنرد عند الافتتاح.','Спасибо, что написали в {b}. Сейчас мы закрыты. Оставьте имя, услугу и удобный день, и мы ответим, когда откроемся.'],
+pitch:['Hi, I set up automatic replies and booking for local businesses. When you are busy or closed, customers get an answer and can choose a time by themselves, in their own language. Can I show you a 30-second example?\n\nAsk next: how many messages do you miss on a normal day?','שלום, אני עוזר/ת לעסקים מקומיים עם מענה אוטומטי וקביעת תורים. כשאתם עסוקים או סגורים, הלקוחות מקבלים תשובה ובוחרים שעה לבד, בשפה שלהם. אפשר להראות לכם דוגמה של 30 שניות?\n\nהשאלה הבאה: כמה הודעות אתם מפספסים ביום רגיל?','مرحبًا، أساعد المصالح المحلية في الرد التلقائي وحجز المواعيد. عندما تكونون مشغولين أو مغلقين، يحصل الزبائن على رد ويختارون الموعد بأنفسهم وبلغتهم. هل يمكنني أن أريكم مثالًا مدته 30 ثانية؟\n\nالسؤال التالي: كم رسالة تفوتكم في يوم عادي؟','Здравствуйте! Я настраиваю автоответы и онлайн-запись для местного бизнеса. Когда вы заняты или закрыты, клиенты получают ответ и сами выбирают время, на своём языке. Можно показать пример на 30 секунд?\n\nСледующий вопрос: сколько сообщений вы пропускаете в обычный день?'],
+addr:['12 Herzl St','הרצל 12','شارع هرتسل 12','ул. Герцля, 12'],who:[['Dana','Omar'],['דנה','עומר'],['دانا','عمر'],['Дана','Омар']]};
+const B={
+salon:[['Hair and beauty','שיער ויופי','شعر وتجميل','Салон красоты'],['Studio Noa','סטודיו נועה','ستوديو نوعا','Студия Ноа'],[[['Haircut','תספורת','قص شعر','Стрижка'],120,45],[['Hair colour','צבע לשיער','صبغة شعر','Окрашивание'],280,90],[['Manicure','מניקור','مانيكير','Маникюр'],110,60]]],
+clinic:[['Clinic','קליניקה','عيادة','Клиника'],['City Clinic','קליניקה בעיר','عيادة المدينة','Городская клиника'],[[['First visit','ביקור ראשון','زيارة أولى','Первый приём'],350,45],[['Follow-up','ביקור מעקב','زيارة متابعة','Повторный приём'],220,30]]],
+garage:[['Garage','מוסך','كراج','Автосервис'],['North Garage','מוסך הצפון','كراج الشمال','Автосервис Север'],[[['Annual service','טיפול שנתי','صيانة سنوية','Плановое ТО'],650,120],[['Brake check','בדיקת בלמים','فحص الفرامل','Проверка тормозов'],150,30],[['Tyre change','החלפת צמיגים','تبديل إطارات','Замена шин'],200,60]]],
+restaurant:[['Restaurant','מסעדה','مطعم','Ресторан'],['Corner Kitchen','המטבח בפינה','مطبخ الزاوية','Кухня на углу'],[[['Table for 2','שולחן ל־2','طاولة لشخصين','Стол на 2'],0,90],[['Table for 4','שולחן ל־4','طاولة لأربعة','Стол на 4'],0,90],[['Table for 6','שולחן ל־6','طاولة لستة','Стол на 6'],0,120]]],
+fitness:[['Fitness','כושר','لياقة','Фитнес'],['Move Studio','סטודיו תנועה','ستوديو الحركة','Студия Движение'],[[['Trial class','אימון ניסיון','حصة تجريبية','Пробное занятие'],40,60],[['Personal training','אימון אישי','تدريب شخصي','Персональная тренировка'],200,60]]],
+lessons:[['Lessons','שיעורים','دروس','Уроки'],['Clear Lessons','שיעורים ברורים','دروس واضحة','Понятные уроки'],[[['Maths lesson','שיעור מתמטיקה','درس رياضيات','Урок математики'],150,60],[['English lesson','שיעור אנגלית','درس إنجليزي','Урок английского'],150,60]]],
+homes:[['Home services','שירותים לבית','خدمات منزلية','Услуги на дому'],['Bright Home','בית מבריק','البيت اللامع','Чистый дом'],[[['Home cleaning','ניקיון בית','تنظيف منزل','Уборка дома'],300,180],[['Sofa cleaning','ניקוי ספה','تنظيف كنبة','Чистка дивана'],250,90],[['Repair visit','ביקור טכנאי','زيارة فني','Вызов мастера'],200,60]]],
+other:[['Any business','כל עסק','أي مصلحة','Любой бизнес'],['Your Business','העסק שלכם','مصلحتكم','Ваш бизнес'],[[['Consultation','פגישת ייעוץ','استشارة','Консультация'],200,60],[['Short meeting','פגישה קצרה','لقاء قصير','Короткая встреча'],100,30]]]};
+const $=i=>document.getElementById(i),esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const KEY='booking-demo-1';
+const guess=Math.max(L.indexOf((navigator.language||'').slice(0,2).replace('iw','he')),-1);
+let S={l:guess<0?1:guess,k:'salon',txt:{},hr:{},bk:[],log:[],opts:[],step:'',d:{}};
+const t=(k,v={})=>T[k][S.l].replace(/\{(\w)\}/g,(_,x)=>v[x]??'');
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify({l:S.l,k:S.k,txt:S.txt,hr:S.hr,bk:S.bk}))}catch(e){}};
+const base=(l=S.l)=>({name:B[S.k][1][l],addr:T.addr[l],svc:B[S.k][2].map(s=>`${s[0][l]}, ${s[1]}, ${s[2]}`).join('\n')});
+const cfg=(l=S.l)=>({...base(l),...S.txt[S.k+l]}),hr=()=>({from:'09:00',to:'19:00',off:[6],...S.hr[S.k]});
+const svcs=()=>cfg().svc.split('\n').map(x=>{const m=x.trim().match(/^(.*?)(?:\s*[,،]\s*₪?(\d+(?:\.\d+)?))?(?:\s*[,،]\s*(\d+))?$/);return m&&m[1]&&{n:m[1],p:+m[2]||0,m:Math.min(720,Math.max(10,+m[3]||60))}}).filter(Boolean);
+const key=d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+const dt=k=>{const[a,b,c]=k.split('-');return new Date(a,b-1,c)};
+const dl=k=>new Intl.DateTimeFormat(LOC[S.l],{weekday:'long',day:'numeric',month:'numeric'}).format(dt(k));
+const wd=i=>new Intl.DateTimeFormat(LOC[S.l],{weekday:'short'}).format(new Date(2026,1,1+i));
+const mins=s=>{const[a,b]=s.split(':');return a*60+ +b},hm=m=>String(Math.floor(m/60)).padStart(2,'0')+':'+String(m%60).padStart(2,'0');
+const days=()=>{const r=[],n=new Date();for(let i=0;i<21&&r.length<6;i++){const d=new Date(n.getFullYear(),n.getMonth(),n.getDate()+i);if(!hr().off.includes(d.getDay()))r.push(key(d))}return r};
+const seeds=()=>{const s=svcs(),d=days().find(x=>x>key(new Date()));if(!d||!s.length)return[];const o=mins(hr().from),e=closes();return[60,240].map((x,i)=>{const v=s[i%s.length];return{k:S.k,d,t:o+x,m:v.m,s:v.n,n:T.who[S.l][i],ex:1}}).filter(b=>b.t+b.m<=e)};
+const closes=()=>{const a=mins(hr().from),b=mins(hr().to);return b>a?b:1440};
+const all=()=>[...seeds(),...S.bk.filter(b=>b.k===S.k)].sort((a,b)=>a.d.localeCompare(b.d)||a.t-b.t);
+const slots=(d,m)=>{const r=[],n=new Date(),now=d===key(n)?n.getHours()*60+n.getMinutes():-1,bs=all().filter(b=>b.d===d);for(let x=mins(hr().from);x+m<=closes();x+=m<=30?30:60)if(x>now&&!bs.some(b=>x<b.t+b.m&&b.t<x+m))r.push(x);return r};
+const say=(x,c='')=>S.log.push([x,c]);
+const main=()=>['book','price','hours','human'].map(a=>[t(a),a]),back=()=>[t('menu'),'menu'];
+const prices=()=>svcs().map(s=>s.n+(s.p?`: ₪${s.p}`:'')+` (${s.m} ${t('min')})`).join('\n');
+const hoursT=()=>`${t('open')}: ${[0,1,2,3,4,5,6].filter(i=>!hr().off.includes(i)).map(wd).join(', ')}\n${hr().from}–${hr().to}\n${cfg().addr}`;
+const start=()=>{S.log=[];S.step='';S.d={};say(t('hi',{b:cfg().name}));S.opts=main()};
+const askDay=()=>{S.step='day';S.opts=[...days().filter(d=>slots(d,S.d.s.m).length).map(d=>[dl(d),'day:'+d]),back()]};
+function act(a){
+ const i=a.indexOf(':'),c=i<0?a:a.slice(0,i),v=a.slice(i+1);S.step='';
+ if(c==='menu'){S.d={};say(t('hi',{b:cfg().name}));S.opts=main()}
+ else if(c==='book'){S.d={};if(!svcs().length||!days().length){say(t('none'));S.opts=main()}else{say(t('qs'));S.opts=[...svcs().map((s,j)=>[s.n+(s.p?`, ₪${s.p}`:''),'svc:'+j]),back()]}}
+ else if(c==='svc'){S.d.s=svcs()[v];if(!S.d.s)return act('book');askDay();if(S.opts.length>1)say(t('qd'));else{S.step='';say(t('none'));S.opts=main()}}
+ else if(c==='day'){const f=slots(v,S.d.s.m);if(!f.length){say(t('full'));askDay()}else{S.d.d=v;say(t('qt',{d:dl(v)}));S.opts=[...f.map(x=>[hm(x),'time:'+x]),back()]}}
+ else if(c==='time'){S.d.t=+v;S.step='name';say(t('qn'));S.opts=[back()]}
+ else if(c==='price'){say(prices()||t('none'));S.opts=main()}
+ else if(c==='hours'){say(hoursT());S.opts=main()}
+ else if(c==='human'){say(t('hum',{b:cfg().name}));S.opts=main()}
+ else if(c==='cancel'){const j=S.bk.findLastIndex(b=>b.k===S.k);if(j<0)say(t('nocanc'));else{S.bk.splice(j,1);say(t('canc'))}S.opts=main()}
+}
+function name(n){const{s,d,t:x}=S.d;S.step='';
+ if(!slots(d,s.m).includes(x)){say(t('full'));askDay();return}
+ S.bk.push({id:Date.now(),k:S.k,d,t:x,m:s.m,s:s.n,n});const v={n,s:s.n,d:dl(d),t:hm(x),a:cfg().addr,b:cfg().name};
+ say(t('ok',v));if(d>key(new Date())){say(t('rnote'),'note');say(t('rem',v))}S.opts=[[t('cancel'),'cancel'],back()]}
+const RX=[['cancel',/cancel|בטל|ביטול|לבטל|إلغاء|الغاء|الغي|ألغ|отмен/i],['price',/price|cost|how much|מחיר|כמה עולה|עלות|سعر|اسعار|أسعار|كم|цен|стоит|стоим|сколько/i],['hours',/hour|open|address|where|שעות|פתוח|כתובת|איפה|ساعات|مفتوح|عنوان|وين|أين|час|открыт|адрес|где/i],['human',/person|human|agent|נציג|בן אדם|موظف|شخص|человек|оператор|менеджер/i],['book',/book|appointment|schedule|reserv|table|תור|לקבוע|להזמין|פגישה|حجز|احجز|أحجز|موعد|запис|заброн|забронир/i]];
+function typed(x){say(x,'me');if(S.step==='name')return name(x.slice(0,60));
+ const d=/[\u0590-\u05ff]/.test(x)?1:/[\u0600-\u06ff]/.test(x)?2:/[\u0400-\u04ff]/.test(x)?3:/[a-z]{2}/i.test(x)?0:S.l;
+ const q=x.toLowerCase(),o=S.opts.find(o=>o[0].toLowerCase()===q)||(q.length>2&&S.opts.find(o=>o[0].toLowerCase().includes(q)));
+ if(o)return act(o[1]);
+ if(d!==S.l){S.l=d;S.d={};fields()}
+ const r=RX.find(r=>r[1].test(x));if(r)act(r[0]);else{S.step='';const g=/^(hi|hello|hey|שלום|היי|הי|مرحبا|مرحبًا|السلام|اهلا|أهلا|привет|здравств|добр)/i.test(x);say(g?t('hi',{b:cfg().name}):t('huh'));S.opts=main()}}
+function fields(){const c=cfg(),h=hr();$('iname').value=c.name;$('iaddr').value=c.addr;$('isvc').value=c.svc;$('ifrom').value=h.from;$('ito').value=h.to}
+function draw(){
+ document.documentElement.lang=L[S.l];document.documentElement.dir=S.l===1||S.l===2?'rtl':'ltr';
+ document.querySelectorAll('[data-t]').forEach(e=>e.textContent=T[e.dataset.t][S.l]);$('msg').placeholder=t('ph');$('msg').setAttribute('aria-label',t('ph'));
+ $('langs').innerHTML=LN.map((n,i)=>`<button data-l="${i}" lang="${L[i]}" aria-pressed="${i===S.l}">${n}</button>`).join('');
+ $('types').innerHTML=Object.keys(B).map(k=>`<button data-k="${k}" aria-pressed="${k===S.k}">${B[k][0][S.l]}</button>`).join('');
+ $('bname').textContent=cfg().name;
+ $('log').innerHTML=S.log.map(([x,c])=>`<p dir="auto" class="${c}">${esc(x)}</p>`).join('');$('log').scrollTop=1e6;
+ $('opts').innerHTML=S.opts.map((o,i)=>`<button data-o="${i}">${esc(o[0])}</button>`).join('');$('opts').scrollTop=0;
+ $('list').innerHTML=all().map(b=>`<li><time>${hm(b.t)}</time><div><b dir="auto">${esc(b.n)}</b><span dir="auto">${esc(b.s)}</span><span class="small">${dl(b.d)}${b.ex?' · '+t('sample'):''}</span></div>${b.ex?'':`<button data-x="${b.id}">${t('remove')}</button>`}</li>`).join('');
+ $('days').innerHTML=[0,1,2,3,4,5,6].map(i=>`<button data-d="${i}" aria-pressed="${!hr().off.includes(i)}">${wd(i)}</button>`).join('');
+ const s=svcs()[0]||{n:''},v={b:cfg().name,n:T.who[S.l][0],s:s.n,d:dl(days()[1]||key(new Date())),t:'10:00'};
+ const card=(h,x)=>`<article><div><h3>${h}</h3><button data-c>${t('copy')}</button></div><p dir="auto">${esc(x)}</p></article>`;
+ $('msgs').innerHTML=card(t('kG'),t('greet',v))+card(t('kA'),t('away',v))+card(t('price'),prices())+card(t('hours'),hoursT())+card(t('kR'),t('rem',v))+card(t('kAll'),[1,2,0,3].map(l=>T.greet[l].replace('{b}',cfg(l).name)).join('\n\n'));
+ $('pitch').innerHTML=card(B[S.k][0][S.l],t('pitch'));save()}
+const fresh=()=>{fields();start();draw()};
+document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;
+ if(d.l){S.l=+d.l;fresh()}else if(d.k){S.k=d.k;fresh()}
+ else if(d.o){const o=S.opts[d.o];say(o[0],'me');act(o[1]);draw();if(S.step==='name')$('msg').focus()}
+ else if(d.x){S.bk=S.bk.filter(x=>x.id!=d.x);draw()}
+ else if(d.d){const h=hr(),i=+d.d;S.hr[S.k]={...h,off:h.off.includes(i)?h.off.filter(x=>x!==i):[...h.off,i]};start();draw()}
+ else if('c'in d){const p=b.closest('article').querySelector('p');const f=k=>{b.textContent=t(k);setTimeout(()=>b.textContent=t('copy'),1600)};try{navigator.clipboard.writeText(p.textContent).then(()=>f('copied'),()=>f('nocopy'))}catch(x){f('nocopy')}}
+ else if(b.id==='restart'){start();draw()}
+ else if(b.id==='reset'){L.forEach((_,i)=>delete S.txt[S.k+i]);delete S.hr[S.k];fresh()}});
+$('f').addEventListener('submit',e=>{e.preventDefault();const x=$('msg').value.trim();if(!x)return;$('msg').value='';typed(x);draw()});
+for(const i of['iname','iaddr','isvc'])$(i).addEventListener('input',()=>{S.txt[S.k+S.l]={name:$('iname').value,addr:$('iaddr').value,svc:$('isvc').value};start();draw()});
+for(const i of['ifrom','ito'])$(i).addEventListener('change',()=>{if(!$('ifrom').value||!$('ito').value)return;S.hr[S.k]={...hr(),from:$('ifrom').value,to:$('ito').value};start();draw()});
+const boot=d=>{let o=null;try{o=JSON.parse(localStorage.getItem(KEY))}catch(e){}Object.assign(S,o||{},d&&d.k?d:{});if(!B[S.k])S.k='salon';fields();if(!S.log.length)start();draw()};
+const hot=window.claude?.hot;hot?.snapshot?.(()=>S);
+if(hot?.ready)hot.ready(boot);else boot(hot?.data);
+}</script></body></html>

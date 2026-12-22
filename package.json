@@ -1,0 +1,6 @@
+{
+  "name": "whatsapp-booking-bot",
+  "private": true,
+  "type": "module",
+  "scripts": { "test": "node --experimental-strip-types --no-warnings tests/bot.test.ts" }
+}

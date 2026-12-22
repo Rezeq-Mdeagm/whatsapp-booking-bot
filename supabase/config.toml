@@ -1,0 +1,3 @@
+[functions.whatsapp-bot]
+# Meta cannot send a Supabase login. The bot checks the signature from Meta instead.
+verify_jwt = false
