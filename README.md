@@ -4,6 +4,20 @@ Customers book and cancel appointments inside WhatsApp, in Hebrew, Arabic, Engli
 
 **Status:** tested with a simulated WhatsApp and database. Not yet connected to a real WhatsApp number.
 
+## Screenshots
+
+These show the browser demo in `demo/index.html`, with sample businesses and customers. In WhatsApp the bot follows a similar flow, using WhatsApp's own buttons and lists.
+
+![A customer picks a day for a haircut in the booking demo](docs/images/overview.png)
+
+| Hebrew | Arabic | Russian |
+| --- | --- | --- |
+| ![Confirmed haircut booking in Hebrew](docs/images/chat-hebrew.png) | ![Confirmed clinic booking in Arabic](docs/images/chat-arabic.png) | ![Confirmed garage booking in Russian](docs/images/chat-russian.png) |
+
+The owner's list, and the services and hours they can change in the demo:
+
+![Owner's booking list beside the business settings](docs/images/owner-view.png)
+
 ## What is here
 
 - `supabase/functions/whatsapp-bot/`: the bot

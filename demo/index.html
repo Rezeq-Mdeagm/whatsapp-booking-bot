@@ -35,7 +35,7 @@ input,textarea{width:100%;min-height:44px;padding:9px 12px;border:1px solid var(
 #opts{padding:0 16px 12px;display:flex;flex-wrap:wrap;gap:8px;max-height:200px;overflow-y:auto}
 #opts button{background:var(--bg);border:1.5px solid light-dark(#2138d8,#98a4ff);color:light-dark(#2138d8,#c3caff)}
 #chat form{display:flex;gap:8px;padding:12px 16px;border-top:1px solid var(--line)}
-#chat form button{background:var(--sun);color:#11163a;font-weight:500}
+#chat form button{flex:none;background:var(--sun);color:#11163a;font-weight:500}
 @media(max-width:760px){#top .in{grid-template-columns:minmax(0,1fr)}#chat{height:560px}}
 </style>
 <section id="top" class="band"><div class="in">
@@ -186,8 +186,8 @@ function draw(){
  $('langs').innerHTML=LN.map((n,i)=>`<button data-l="${i}" lang="${L[i]}" aria-pressed="${i===S.l}">${n}</button>`).join('');
  $('types').innerHTML=Object.keys(B).map(k=>`<button data-k="${k}" aria-pressed="${k===S.k}">${B[k][0][S.l]}</button>`).join('');
  $('bname').textContent=cfg().name;
- $('log').innerHTML=S.log.map(([x,c])=>`<p dir="auto" class="${c}">${esc(x)}</p>`).join('');$('log').scrollTop=1e6;
- $('opts').innerHTML=S.opts.map((o,i)=>`<button data-o="${i}">${esc(o[0])}</button>`).join('');$('opts').scrollTop=0;
+ $('log').innerHTML=S.log.map(([x,c])=>`<p dir="auto" class="${c}">${esc(x)}</p>`).join('');
+ $('opts').innerHTML=S.opts.map((o,i)=>`<button data-o="${i}">${esc(o[0])}</button>`).join('');$('opts').scrollTop=0;$('log').scrollTop=1e6;
  $('list').innerHTML=all().map(b=>`<li><time>${hm(b.t)}</time><div><b dir="auto">${esc(b.n)}</b><span dir="auto">${esc(b.s)}</span><span class="small">${dl(b.d)}${b.ex?' · '+t('sample'):''}</span></div>${b.ex?'':`<button data-x="${b.id}">${t('remove')}</button>`}</li>`).join('');
  $('days').innerHTML=[0,1,2,3,4,5,6].map(i=>`<button data-d="${i}" aria-pressed="${!hr().off.includes(i)}">${wd(i)}</button>`).join('');
  const s=svcs()[0]||{n:''},v={b:cfg().name,n:T.who[S.l][0],s:s.n,d:dl(days()[1]||key(new Date())),t:'10:00'};
